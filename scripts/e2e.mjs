@@ -16,16 +16,16 @@ function contextOptions(kind) {
   return kind === "phone" ? { ...devices["Pixel 7"] } : { viewport: { width: 1366, height: 820 } };
 }
 
-async function newPlayer(browser, kind, name, label) {
+async function newPlayer(browser, kind, name, label, rules = { targetScore: 200, blindNil: "always" }) {
   const ctx = await browser.newContext(contextOptions(kind));
   await ctx.addInitScript(
-    ([n, d]) => {
+    ([n, d, r]) => {
       if (!localStorage.getItem("spades.settings")) {
-        localStorage.setItem("spades.settings", JSON.stringify({ difficulty: d, playerName: n, pace: 0.5, rules: { targetScore: 200, blindNil: "always" } }));
+        localStorage.setItem("spades.settings", JSON.stringify({ difficulty: d, playerName: n, pace: 0.5, rules: r }));
       }
       localStorage.setItem("spades.muted", "1");
     },
-    [name, difficulty]
+    [name, difficulty, rules]
   );
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`${label} pageerror: ${e.message}`));
@@ -125,8 +125,8 @@ async function solo() {
 
 async function multi() {
   const browser = await chromium.launch();
-  const a = await newPlayer(browser, "desktop", "Alice", "host");
-  const b = await newPlayer(browser, "phone", "Bob", "guest");
+  const a = await newPlayer(browser, "desktop", "Alice", "host", { targetScore: 200 });
+  const b = await newPlayer(browser, "phone", "Bob", "guest", { targetScore: 200 });
   await a.page.goto(url);
   await a.page.getByRole("button", { name: /Create or join a room/ }).click();
   const t0 = Date.now();
@@ -138,6 +138,12 @@ async function multi() {
   await b.page.goto(`${url}/?room=${code}`);
   await b.page.getByRole("button", { name: "Join", exact: true }).and(b.page.locator(":enabled")).waitFor({ timeout: 120_000 });
   await b.page.getByRole("button", { name: "Join", exact: true }).click();
+  // Bob moves across the table to be Alice's partner.
+  await b.page.getByRole("button", { name: "Sit here" }).first().click();
+  await a.page.locator(".seat-list li").nth(2).filter({ hasText: "Bob" }).waitFor({ timeout: 10_000 });
+  const seats = await a.page.locator(".seat-list li").allInnerTexts();
+  log("lobby seats:", seats.map((t) => t.replace(/\s+/g, " ").trim()).join(" | "));
+  if (!/Bob/.test(seats[2])) throw new Error("seat change did not move Bob to seat 3");
   await a.page.getByRole("button", { name: /Start with 2 players/ }).click();
   await Promise.all([a.page.waitForSelector(".hand-card"), b.page.waitForSelector(".hand-card")]);
   await a.page.waitForTimeout(1500);

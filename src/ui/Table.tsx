@@ -156,7 +156,8 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
     if (bidding) {
       if (myBidTurn) return view.revealed ? "Your bid: how many tricks will you take?" : "Look at your cards, or bid blind nil.";
       const s = seats[view.turn];
-      if (!view.revealed && view.canBlindNil) return `${s.name} is bidding. You may still bid blind nil.`;
+      if (!view.revealed && view.canBlindNil && view.bids[you] === null) return `${s.name} is bidding. You may still bid blind nil.`;
+      if (view.blind[you]) return `You bid blind nil. ${s.name} is bidding…`;
       return s.kind === "bot" ? `${s.name} is bidding…` : `Waiting for ${s.name} to bid…`;
     }
     if (view.phase === "playing") {
@@ -343,12 +344,13 @@ function BidPanel({ view, seats, onBid, onReveal }: { view: PlayerView; seats: S
     </ol>
   );
 
-  if (!view.revealed) {
+  if (!view.revealed && view.bids[you] === null) {
+    const why = view.rules.blindNil === "always" ? "This table allows blind nil on any hand" : "Your team is 100 or more behind, so you may bid blind nil";
     return (
       <div className="bid-panel">
         <h3>Blind nil?</h3>
         <p className="muted small">
-          Your team is far enough behind to bid blind nil: bid nil before you look. Take no tricks for +{BLIND_NIL_VALUE}; take any and lose {BLIND_NIL_VALUE}.
+          {why}: bid nil before you look. Take no tricks for +{BLIND_NIL_VALUE}; take any and lose {BLIND_NIL_VALUE}.
         </p>
         {bidsLine}
         <div className="bid-actions">

@@ -131,7 +131,7 @@ Browser checks:
 
 - `node scripts/e2e.mjs solo <url> desktop|phone [difficulty]` plays a full game to the end by clicking like a player. It reveals or bids blind nil when offered, takes the suggested bid or a random one, plays random legal cards, and fails on any console error.
 - `node scripts/e2e.mjs multi <url>` runs two browsers (a desktop host and a phone guest) against the deployed server. It creates a room, joins by link and starts with two bots, then checks that the two hands are disjoint. Then it plays four tricks, refreshes the guest and checks the seat and hand come back. Finally it closes the guest, sees the countdown and the bot takeover, and finishes the hand with the bot in that seat.
-- __EXPLORATORY__
+- An exploratory pass on the live site by a separate AI tester (Claude Sonnet, about 4 hands at target 200 with blind nil set to Always). It checked every hand summary by hand, including a broken blind nil, a broken nil whose tricks became bags, and a mercy-rule loss, and found no rule or scoring errors. It also checked spade-lead and follow-suit hints, partner play, dialogs, restart confirmation, resume after reload, and the phone layout. Its findings were fixed: the game-ending hand now shows its breakdown on the game-over screen, the blind-nil text matches the table rule, and the blind-nil panel closes once you bid it.
 
 Never tested: a physical phone or tablet, Safari or Firefox, how the sounds actually sound on different devices, real groups playing online, and many simultaneous rooms on the free server.
 

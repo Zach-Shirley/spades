@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { BAG_LIMIT, BAG_PENALTY, teamOf, type CompletedTrick, type HandResult, type Seat, type Team } from "../engine/game";
 import type { PlayerView } from "../engine/view";
 import { PlayingCard } from "./Card";
@@ -221,8 +221,10 @@ export function GameOverDialog({ model }: { model: TableModel }) {
   const loser = (1 - winner) as Team;
   const mercy = view.rules.mercy && view.scores[loser] <= -200 && view.scores[winner] < view.rules.targetScore;
   const nils = view.history.flatMap((h) => h.teams.flatMap((t) => t.nils));
+  const last = view.history[view.history.length - 1];
+  const [sheet, setSheet] = useState(false);
   return (
-    <Dialog title={won ? "Your team wins!" : "Game over"} className="gameover-dialog">
+    <Dialog title={won ? "Your team wins!" : "Game over"} className="gameover-dialog" wide>
       <p className="center big">
         {won ? `You and ${seats[(you + 2) % 4].name} win` : `${teamName(seats, winner, you)} win`}
         {mercy ? " (the other team fell to −200)." : "."}
@@ -236,9 +238,20 @@ export function GameOverDialog({ model }: { model: TableModel }) {
           </li>
         ))}
       </ol>
+      {last && (
+        <details className="final-hand" open>
+          <summary>Last hand ({last.handNumber + 1}) scored</summary>
+          <div className="breakdowns">
+            <TeamBreakdown h={last} team={mine} seats={seats} you={you} />
+            <TeamBreakdown h={last} team={(1 - mine) as Team} seats={seats} you={you} />
+          </div>
+        </details>
+      )}
       <p className="dialog-sub center">
-        {view.history.length} hands · {nils.filter((n) => n.made).length}/{nils.length} nils made
+        {view.history.length} hands · {nils.filter((n) => n.made).length}/{nils.length} nils made ·{" "}
+        <button className="link-btn" onClick={() => setSheet(true)}>Full scoreboard</button>
       </p>
+      {sheet && <ScoreSheet view={view} seats={seats} onClose={() => setSheet(false)} />}
       <div className="dialog-actions">
         {(model.mode === "solo" || model.isHost) && <button className="primary-btn" onClick={model.newGame}>Play again</button>}
         {model.mode === "online" && !model.isHost && <p className="muted">Waiting for the host to start a rematch…</p>}
