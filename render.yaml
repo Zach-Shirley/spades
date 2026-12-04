@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: hearts-server
+    name: spades-server
     runtime: node
     plan: free
     buildCommand: npm ci
@@ -11,4 +11,4 @@ services:
       - key: HOST
         value: 0.0.0.0
       - key: CLIENT_ORIGINS
-        value: https://hearts-kappa-eight.vercel.app,https://hearts-zach-shirleys-projects.vercel.app
+        value: https://spades-zach-shirleys-projects.vercel.app
