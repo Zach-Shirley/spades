@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { BAG_LIMIT, BAG_PENALTY, teamOf, type CompletedTrick, type HandResult, type Seat, type Team } from "../engine/game";
 import type { PlayerView } from "../engine/view";
 import { PlayingCard, SuitIcon } from "./Card";
+import { ScoreChart } from "./ScoreChart";
 import { POSITION_NAMES, relativePosition, teamName, type SeatDisplay, type TableModel } from "./model";
 
 export function Dialog({ title, onClose, children, wide, className = "" }: { title: string; onClose?: () => void; children: ReactNode; wide?: boolean; className?: string }) {
@@ -43,6 +44,11 @@ export function ScoreSheet({ view, seats, onClose }: { view: PlayerView; seats: 
       <p className="dialog-sub">
         First team to {view.rules.targetScore} wins{view.rules.mercy ? "; a team at −200 loses" : ""}. Every {BAG_LIMIT} bags cost {BAG_PENALTY}.
       </p>
+      <ScoreChart
+        target={view.rules.targetScore}
+        floor={view.rules.mercy ? -200 : undefined}
+        series={order.map((t) => ({ label: teamName(seats, t, view.seat), totals: view.history.map((h) => h.totals[t]), you: t === mine }))}
+      />
       <div className="score-scroll">
         <table className="score-table">
           <thead>

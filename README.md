@@ -47,6 +47,8 @@ Standard partnership Spades:
 
 Tap a dimmed card to see why it can't be played. With a mouse, one click plays a card; on a touch screen the first tap selects it. Your hand is sorted so the suits alternate colour, with spades on the right. Short call-outs mark the big moments, each with its own sound: spades breaking, a bid made, a team set, a nil broken. A team that makes a nil gets a chime, and a winning team gets falling suit confetti. The bid panel marks the bid a bot would make with your hand. The team board under the top bar shows both scores, both bag counts and, during play, each team's tricks against its bid. **Last trick**, **Tricks** and **Scores** review the hand and the game.
 
+**First game:** three short tips appear when they help: your first bid, your first card and your first finished hand. Skip them, or bring them back from the menu. The in-game **Menu** has the full rules, the bot level for this game (change it any time; the bots switch from their next move) and a volume slider. **Scores** opens a chart of the running totals for two teams, with the target line, above the hand-by-hand table. Every sound goes through one volume control and a gentle compressor, so stacked sounds never clip; card sounds vary a little each time and come from the side of the table the card was played from.
+
 ### House rules
 
 Set these on the home screen for solo games; in an online room the host sets them.

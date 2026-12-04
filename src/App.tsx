@@ -8,6 +8,8 @@ import type { TableModel } from "./ui/model";
 import { Dialog } from "./ui/panels";
 import { load, save } from "./ui/storage";
 import { Table } from "./ui/Table";
+import { resetTips } from "./ui/coach";
+import { getVolume, isMuted, setMuted, setVolume, sfx } from "./ui/sound";
 import { clearSoloGame, savedSoloGame, useLocalGame, type SoloSettings } from "./ui/useLocalGame";
 
 type Screen = { name: "home" } | { name: "solo"; resume: boolean } | { name: "online"; code?: string };
@@ -145,10 +147,10 @@ const DIFFICULTY_INFO: Record<Difficulty, string> = {
   hard: "Tracks voids and plays out dozens of possible deals before every card."
 };
 
-function DifficultyPicker({ value, onChange }: { value: Difficulty; onChange: (d: Difficulty) => void }) {
+function DifficultyPicker({ value, onChange, label = "Bot difficulty" }: { value: Difficulty; onChange: (d: Difficulty) => void; label?: string }) {
   return (
     <div className="field">
-      <span>Bot difficulty</span>
+      <span>{label}</span>
       <div className="segmented" role="radiogroup" aria-label="Bot difficulty">
         {(["easy", "normal", "hard"] as const).map((d) => (
           <button key={d} role="radio" aria-checked={value === d} className={value === d ? "is-on" : ""} onClick={() => onChange(d)}>
@@ -220,7 +222,9 @@ function RulesDialog({ onClose }: { onClose: () => void }) {
 function SoloGame({ settings, resume, onExit }: { settings: SoloSettings; resume: boolean; onExit: () => void }) {
   const model = useLocalGame(settings, resume, onExit);
   const [menu, setMenu] = useState(false);
+  const [rules, setRules] = useState(false);
   const [confirmRestart, setConfirmRestart] = useState(false);
+  const [tipsReset, setTipsReset] = useState(false);
   const r = model.view.rules;
   const rulesText = [
     `game to ${r.targetScore}`,
@@ -228,29 +232,33 @@ function SoloGame({ settings, resume, onExit }: { settings: SoloSettings; resume
     !r.nil || r.blindNil === "off" ? "no blind nil" : r.blindNil === "always" ? "blind nil on any hand" : "blind nil when 100+ behind",
     r.mercy ? "−200 loses" : null
   ].filter(Boolean).join(" · ");
+  const closeMenu = () => {
+    setMenu(false);
+    setConfirmRestart(false);
+    setTipsReset(false);
+  };
   return (
     <>
       <Table model={model} onMenu={() => setMenu(true)} />
       {menu && (
-        <Dialog
-          title="Menu"
-          onClose={() => {
-            setMenu(false);
-            setConfirmRestart(false);
-          }}
-        >
+        <Dialog title="Menu" onClose={closeMenu}>
           <p className="muted">
-            Bots: {model.difficulty}{settings.pace < 1 ? ", fast" : ""}. Rules: {rulesText}. Your game is saved in this browser.
+            Rules: {rulesText}{settings.pace < 1 ? " · fast bots" : ""}. Your game is saved in this browser.
           </p>
+          {model.setDifficulty && <DifficultyPicker value={model.difficulty} onChange={model.setDifficulty} label="Bot level for this game" />}
+          <VolumeControl />
           <div className="dialog-actions column">
-            <button className="secondary-btn" onClick={() => setMenu(false)}>Keep playing</button>
+            <button className="secondary-btn" onClick={closeMenu}>Keep playing</button>
+            <button className="secondary-btn" onClick={() => { setRules(true); setMenu(false); }}>How to play</button>
+            <button className="secondary-btn" disabled={tipsReset} onClick={() => { resetTips(); setTipsReset(true); }}>
+              {tipsReset ? "Tips will show again" : "Show the beginner tips again"}
+            </button>
             {confirmRestart ? (
               <button
                 className="secondary-btn danger"
                 onClick={() => {
                   model.newGame();
-                  setMenu(false);
-                  setConfirmRestart(false);
+                  closeMenu();
                 }}
               >
                 Yes, throw this game away and restart
@@ -264,7 +272,36 @@ function SoloGame({ settings, resume, onExit }: { settings: SoloSettings; resume
           </div>
         </Dialog>
       )}
+      {rules && <RulesDialog onClose={() => setRules(false)} />}
     </>
+  );
+}
+
+function VolumeControl() {
+  const [vol, setVol] = useState(() => (isMuted() ? 0 : getVolume()));
+  return (
+    <div className="field menu-section">
+      <span>Sound volume</span>
+      <div className="volume-row">
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={Math.round(vol * 100)}
+          aria-label="Sound volume"
+          onChange={(e) => {
+            const v = Number(e.target.value) / 100;
+            setVol(v);
+            setVolume(v);
+            if (v === 0) setMuted(true);
+          }}
+          onPointerUp={() => sfx.preview()}
+          onKeyUp={() => sfx.preview()}
+        />
+        <output>{vol === 0 ? "Off" : `${Math.round(vol * 100)}%`}</output>
+      </div>
+    </div>
   );
 }
 

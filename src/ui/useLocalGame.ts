@@ -87,6 +87,7 @@ export function useLocalGame(settings: SoloSettings, resume: boolean, onExit: ()
       connected: true
     })),
     difficulty,
+    setDifficulty: (d: Difficulty) => setGame((g) => ({ ...g, difficulty: d })),
     nextHandAt: null,
     isHost: true,
     bid: (bid: number, blind: boolean) => update((s) => placeBid(s, 0, bid, blind)),

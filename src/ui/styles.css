@@ -1837,3 +1837,164 @@ button:disabled {
     top: 24%;
   }
 }
+
+/* ---- score history chart */
+.score-chart {
+  margin: 0 0 14px;
+  padding: 10px 10px 6px;
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.score-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 200px;
+}
+.chart-grid {
+  stroke: rgba(255, 255, 255, 0.07);
+}
+.chart-zero {
+  stroke: rgba(255, 255, 255, 0.25);
+}
+.chart-target {
+  stroke: var(--gold);
+  stroke-dasharray: 5 5;
+  opacity: 0.55;
+}
+.chart-label {
+  fill: var(--muted);
+  font-size: 11px;
+  font-family: var(--font-ui);
+}
+.chart-target-label {
+  fill: var(--gold);
+}
+.chart-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+.chart-line.is-you {
+  stroke-width: 3;
+  opacity: 1;
+}
+.chart-dot {
+  fill: currentColor;
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  justify-content: center;
+  margin-top: 4px;
+  font-size: 0.82rem;
+}
+.chart-legend b {
+  color: var(--text);
+  font-weight: 600;
+}
+.chart-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  vertical-align: middle;
+}
+
+/* ---- first-game coach tips: top right on wide screens, clear of the bid panel and the trick;
+   on phones, over the scoreboard and the top seat, which is the only strip the bid panel leaves free. */
+.coach-tip {
+  position: absolute;
+  z-index: 40;
+  top: 64px;
+  right: 16px;
+  width: min(360px, calc(100vw - 24px));
+  padding: 12px 14px 10px;
+  border: 1px solid var(--gold);
+  border-radius: 14px;
+  background: var(--dialog-bg);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), 0 0 0 4px var(--gold-soft);
+  animation: coach-in 0.35s ease-out both;
+}
+.coach-tip p {
+  margin: 6px 0 8px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+.coach-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.coach-step {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.coach-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+@keyframes coach-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@media (max-width: 900px) {
+  .coach-tip {
+    right: auto;
+    left: 12px;
+    width: calc(100vw - 24px);
+    max-width: 520px;
+    padding: 9px 12px 7px;
+  }
+  .coach-tip p {
+    font-size: 0.8rem;
+    line-height: 1.38;
+    margin: 4px 0 6px;
+  }
+  .coach-tip {
+    top: 54px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-tip {
+    animation: none;
+  }
+}
+
+/* ---- in-game menu: volume and difficulty */
+.menu-section {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+}
+.volume-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.volume-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--gold);
+}
+.volume-row output {
+  min-width: 3ch;
+  text-align: right;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

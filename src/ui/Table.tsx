@@ -6,7 +6,8 @@ import type { PlayerView } from "../engine/view";
 import { PlayingCard, SuitIcon } from "./Card";
 import { POSITION_NAMES, relativePosition, teamName, type SeatDisplay, type TableModel } from "./model";
 import { GameOverDialog, HandSummaryDialog, LastTrickDialog, ScoreSheet, TrickLog } from "./panels";
-import { isMuted, setMuted, sfx } from "./sound";
+import { CoachTip, useCoach } from "./coach";
+import { isMuted, onSoundChange, setMuted, sfx } from "./sound";
 import { TRICK_PAUSE_MS } from "./useLocalGame";
 
 const COLLECT_AFTER_MS = 820;
@@ -58,6 +59,22 @@ export function bidLabel(bid: number | null, blind: boolean): string {
   return `Bid ${bid}`;
 }
 
+/** First-game tips, in the order they come up. */
+const TIPS = {
+  bid: {
+    title: "Your bid",
+    text: "Count the tricks you expect to take: aces, guarded kings and spades win them. Your bid adds to your partner's, and your team must make the total. The marked number is what a bot would bid."
+  },
+  play: {
+    title: "Playing a card",
+    text: "Follow the suit led if you can; spades beat every other suit. Click a bright card to play it (on a phone: tap to pick, tap again or swipe up). Tap a dimmed card to see why it's blocked."
+  },
+  scores: {
+    title: "Keeping score",
+    text: "Scores opens the scoreboard: a chart of the running totals and every hand's bids, tricks and points. Menu has the full rules, the bot level and the volume."
+  }
+} as const;
+
 export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void }) {
   const { view, seats } = model;
   const you = view.seat;
@@ -65,6 +82,7 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
   const [panel, setPanel] = useState<null | "scores" | "tricks" | "last">(null);
   const [hint, setHint] = useState<string | null>(null);
   const [muted, setMutedState] = useState(isMuted());
+  useEffect(() => onSoundChange(() => setMutedState(isMuted())), []);
   const [dealing, setDealing] = useState(true);
   const [moment, setMoment] = useState<{ id: number; text: string; tone: "good" | "bad" | "info"; spade?: boolean } | null>(null);
   const momentTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -77,6 +95,7 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
   const suppressClick = useRef(false);
 
   const handKey = `${view.handNumber}-${view.history.length}`;
+  const coach = useCoach();
 
   // ---- reactions to state changes: animation holds and sounds
   useEffect(() => {
@@ -97,12 +116,15 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
     const playedBefore = before.tricks.length * 4 + before.trick.length;
     const playedNow = view.tricks.length * 4 + view.trick.length;
     if (playedNow > playedBefore) {
-      sfx.card();
+      const lastPlay = view.trick.length ? view.trick[view.trick.length - 1] : view.tricks[view.tricks.length - 1]?.plays.slice(-1)[0];
+      sfx.card(lastPlay ? panFor(lastPlay.seat) : 0);
       if (!before.spadesBroken && view.spadesBroken) {
         sfx.broken();
         flash("Spades are broken", "info", 0, true);
       }
     }
+    if (before.bids[you] === null && view.bids[you] !== null) coach.dismiss("bid");
+    if (playedNow > playedBefore && before.turn === you && before.phase === "playing") coach.dismiss("play");
     const bidsBefore = before.bids.filter((b) => b !== null).length;
     if (view.bids.filter((b) => b !== null).length > bidsBefore) sfx.select();
     if (view.tricks.length > before.tricks.length) {
@@ -164,6 +186,12 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
     []
   );
 
+  /** Stereo position of a seat: left of you, across or you in the middle, right of you. */
+  function panFor(seat: Seat) {
+    const pos = POSITION_NAMES[relativePosition(seat, you)];
+    return pos === "left" ? -0.55 : pos === "right" ? 0.55 : 0;
+  }
+
   function flash(text: string, tone: "good" | "bad" | "info", delay = 0, spade = false) {
     const id = Date.now() + Math.random();
     momentTimers.current.push(
@@ -184,7 +212,7 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
     holdTimers.current.push(
       setTimeout(() => {
         setHold((h) => (h && h.index === index ? { ...h, collecting: true } : h));
-        sfx.collect();
+        sfx.collect(panFor(trick.winner));
       }, COLLECT_AFTER_MS),
       setTimeout(() => setHold((h) => (h && h.index === index ? null : h)), TRICK_PAUSE_MS)
     );
@@ -410,6 +438,22 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
         </div>
       </footer>
 
+      {!panel && (() => {
+        const id = myBidTurn && view.revealed && !busy && !coach.isSeen("bid")
+          ? "bid"
+          : canPlay && coach.isSeen("bid") && !coach.isSeen("play")
+            ? "play"
+            : (bidding || view.phase === "playing") && view.history.length > 0 && !coach.isSeen("scores")
+              ? "scores"
+              : null;
+        if (!id) return null;
+        const order = ["bid", "play", "scores"] as const;
+        return (
+          <CoachTip key={id} step={`Tip ${order.indexOf(id) + 1} of 3`} title={TIPS[id].title} onDismiss={() => coach.dismiss(id)} onSkipAll={coach.dismissAll}>
+            {TIPS[id].text}
+          </CoachTip>
+        );
+      })()}
       {panel === "scores" && <ScoreSheet view={view} seats={seats} onClose={() => setPanel(null)} />}
       {panel === "tricks" && <TrickLog view={view} seats={seats} onClose={() => setPanel(null)} />}
       {panel === "last" && lastTrick && <LastTrickDialog trick={lastTrick} seats={seats} you={you} onClose={() => setPanel(null)} />}
