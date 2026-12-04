@@ -4,7 +4,7 @@ The classic four-player partnership card game in the browser: bidding, nil and b
 
 **Status: complete, deployed and playable.** Scripted browser runs and an exploratory AI tester have played it through. Real groups of players have not, and it has not been tried on a physical phone.
 
-**Play it:** __SITE_URL__
+**Play it:** https://spades-iota-liard.vercel.app
 
 Online rooms use a free server that sleeps when nobody is playing. The first connection can take up to a minute; the game says "Waking server…" while it waits. Bot games start instantly and need no server.
 
@@ -96,7 +96,7 @@ Under Git Bash, prefix the command with `MSYS_NO_PATHCONV=1`.
 
 ### Hosting
 
-The client is a Vercel static site that deploys on every push to `main`. The server is a free Render web service (`spades-server`, __SERVER_URL__, health check at `/health`) that also deploys on every push to `main`. Free Render services sleep after about 15 minutes without traffic. The first request after that takes up to a minute, and rooms held in memory are lost when the server sleeps or redeploys.
+The client is a Vercel static site that deploys on every push to `main`. The server is a free Render web service (`spades-server`, https://spades-server-qm2i.onrender.com, health check at `/health`) that also deploys on every push to `main`. Free Render services sleep after about 15 minutes without traffic. The first request after that takes up to a minute, and rooms held in memory are lost when the server sleeps or redeploys.
 
 ## Run locally
 

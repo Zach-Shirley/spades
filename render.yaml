@@ -11,4 +11,4 @@ services:
       - key: HOST
         value: 0.0.0.0
       - key: CLIENT_ORIGINS
-        value: https://spades-zach-shirleys-projects.vercel.app
+        value: https://spades-iota-liard.vercel.app,https://spades-zach-shirleys-projects.vercel.app,https://foundry-arcade.vercel.app
