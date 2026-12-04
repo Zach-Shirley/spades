@@ -1673,8 +1673,8 @@ button:disabled {
 .moment {
   position: absolute;
   left: 50%;
-  top: 34%;
-  translate: -50% -50%;
+  bottom: 52px;
+  translate: -50% 0;
   z-index: 7;
   display: inline-flex;
   align-items: center;
@@ -1790,6 +1790,6 @@ button:disabled {
   .moment {
     font-size: 14.5px;
     padding: 8px 14px;
-    top: 46%;
+    bottom: 104px;
   }
 }

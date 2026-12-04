@@ -116,6 +116,7 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
         flash(t.winner === you ? "Your nil is broken" : `${seats[t.winner].name}'s nil is broken`, good ? "good" : "bad", 400);
       } else {
         // A team just reached its bid, or can no longer reach it.
+        // One call-out per trick, your own team's news first.
         const left = 13 - view.tricks.length;
         for (const team of [teamOf(you), 1 - teamOf(you)]) {
           const need = (v: PlayerView) => [team, team + 2].reduce((n, s) => n + (v.bids[s] ? v.bids[s]! - v.won[s] : 0), 0);
@@ -123,9 +124,11 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
           if (need(before) > 0 && need(view) === 0) {
             flash(us ? "Bid made!" : "They made their bid", us ? "good" : "bad", 450);
             if (us) setTimeout(() => sfx.made(), 450);
+            break;
           } else if (need(before) > 0 && need(before) <= left + 1 && need(view) > left) {
             flash(us ? "Your team is set" : "They're set!", us ? "bad" : "good", 450);
             setTimeout(() => sfx.set(), 450);
+            break;
           }
         }
       }
@@ -206,6 +209,7 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
 
   function playCard(card: Card) {
     setSelected(null);
+    setHint(null);
     model.play(card);
   }
 
@@ -215,6 +219,7 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
       if (!coarse || selected === card) playCard(card);
       else {
         setSelected(card);
+        setHint(null);
         sfx.tick();
       }
       return;
@@ -277,6 +282,7 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
       const c = cardAt(e.clientX, e.clientY);
       if (c !== null && c !== selected && view.legal.includes(c)) {
         setSelected(c);
+        setHint(null);
         sfx.tick();
       }
     },
