@@ -239,7 +239,13 @@ function SoloGame({ settings, resume, onExit }: { settings: SoloSettings; resume
   };
   return (
     <>
-      <Table model={model} onMenu={() => setMenu(true)} />
+      <Table
+        model={model}
+        onMenu={() => {
+          setTipsReset(false);
+          setMenu(true);
+        }}
+      />
       {menu && (
         <Dialog title="Menu" onClose={closeMenu}>
           <p className="muted">

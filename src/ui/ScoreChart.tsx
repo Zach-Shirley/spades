@@ -20,10 +20,12 @@ export function ScoreChart({ series, target, floor }: { series: ScoreSeries[]; t
   const pad = { l: 40, r: 14, t: 12, b: 24 };
   const all = series.flatMap((s) => s.totals);
   const top = Math.max(target, ...all);
-  const bottom = Math.min(0, floor ?? 0, ...all);
+  const low = Math.min(0, floor ?? 0, ...all);
   const x = (i: number) => pad.l + (i / Math.max(1, hands)) * (W - pad.l - pad.r);
+  const step = niceStep((top - low) / 4);
+  // Round a negative floor down to a whole step so the lowest scores get a labelled line.
+  const bottom = Math.floor(low / step) * step;
   const y = (v: number) => pad.t + ((top - v) / Math.max(1, top - bottom)) * (H - pad.t - pad.b);
-  const step = niceStep((top - bottom) / 4);
   const ticks: number[] = [];
   for (let v = Math.ceil(bottom / step) * step; v <= top; v += step) ticks.push(v);
   const maxTicks = narrow ? 6 : 12;
