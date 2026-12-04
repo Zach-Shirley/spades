@@ -9,7 +9,7 @@ import { Dialog } from "./ui/panels";
 import { load, save } from "./ui/storage";
 import { Table } from "./ui/Table";
 import { resetTips } from "./ui/coach";
-import { getVolume, isMuted, setMuted, setVolume, sfx } from "./ui/sound";
+import { getVolume, isMuted, onSoundChange, setMuted, setVolume, sfx } from "./ui/sound";
 import { clearSoloGame, savedSoloGame, useLocalGame, type SoloSettings } from "./ui/useLocalGame";
 
 type Screen = { name: "home" } | { name: "solo"; resume: boolean } | { name: "online"; code?: string };
@@ -285,6 +285,8 @@ function SoloGame({ settings, resume, onExit }: { settings: SoloSettings; resume
 
 function VolumeControl() {
   const [vol, setVol] = useState(() => (isMuted() ? 0 : getVolume()));
+  // Follow changes made elsewhere (the top-bar speaker button).
+  useEffect(() => onSoundChange(() => setVol(isMuted() ? 0 : getVolume())), []);
   return (
     <div className="field menu-section">
       <span>Sound volume</span>
