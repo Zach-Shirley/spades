@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "spades-web", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 4294 },
+    { "name": "spades-server", "runtimeExecutable": "npm", "runtimeArgs": ["run", "server:start"], "port": 4295 }
+  ]
+}
