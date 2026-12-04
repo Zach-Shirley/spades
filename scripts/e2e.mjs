@@ -36,6 +36,8 @@ async function newPlayer(browser, kind, name, label, rules = { targetScore: 200,
 }
 
 /** Take one action if one is due. Returns "over" when the game-over dialog is up. */
+const flicked = new WeakSet();
+
 async function step(page, label) {
   const over = page.getByRole("dialog").filter({ hasText: /Your team wins!|Game over/ });
   if (await over.count()) return "over";
@@ -67,7 +69,27 @@ async function step(page, label) {
   const playable = page.locator(".me.is-turn .hand-card.is-playable");
   const n = await playable.count();
   if (n) {
+    const before = await page.locator(".hand .hand-card").count();
+    if (!flicked.has(page) && (await page.evaluate(() => matchMedia("(pointer: coarse)").matches))) {
+      // Touch: flick a card upward to play it, using real touch events.
+      flicked.add(page);
+      const box = await playable.first().boundingBox();
+      const cdp = await page.context().newCDPSession(page);
+      const x = box.x + 6;
+      const y = box.y + box.height / 2;
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      for (let k = 1; k <= 6; k++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - k * 18 }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await page.waitForTimeout(400);
+      const after = await page.locator(".hand .hand-card").count();
+      if (after !== before - 1) throw new Error(`flick did not play a card (${before} -> ${after})`);
+      log(label, "flick-to-play works");
+      return "play";
+    }
     await playable.nth(Math.floor(Math.random() * n)).click({ force: true, timeout: 5000, position: { x: 8, y: 24 } });
+    // On touch screens the first tap selects; the second plays.
+    const selected = page.locator(".hand-card.is-selected");
+    if (await selected.count()) await selected.click({ force: true, timeout: 5000, position: { x: 20, y: 30 } });
     return "play";
   }
   return "idle";

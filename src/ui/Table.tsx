@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { strategicBid } from "../bots/bots";
-import { SPADES, SUIT_SYMBOLS, suitOf, type Card } from "../engine/cards";
+import { SPADES, SUIT_SYMBOLS, cardName, rankOf, suitOf, type Card } from "../engine/cards";
 import { NIL_VALUE, BLIND_NIL_VALUE, partnerOf, teamOf, type CompletedTrick, type Play, type Seat } from "../engine/game";
 import type { PlayerView } from "../engine/view";
 import { PlayingCard, SuitIcon } from "./Card";
@@ -20,6 +20,24 @@ function useNow(active: boolean) {
   }, [active]);
   return now;
 }
+
+/** Touch screens get tap-to-select, tap-again-to-play; a mouse plays on the first click. */
+function useCoarsePointer() {
+  const query = "(pointer: coarse)";
+  const [coarse, setCoarse] = useState(() => typeof window !== "undefined" && window.matchMedia?.(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia?.(query);
+    if (!m) return;
+    const on = () => setCoarse(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return coarse;
+}
+
+/** Hand order on screen: suits alternate colour (♦ ♣ ♥ ♠), spades on the right. */
+const SUIT_ORDER = [1, 0, 2, 3];
+const displayOrder = (a: Card, b: Card) => SUIT_ORDER.indexOf(suitOf(a)) - SUIT_ORDER.indexOf(suitOf(b)) || rankOf(a) - rankOf(b);
 
 /** Why a card the player tapped cannot be played. */
 function illegalHint(view: PlayerView, card: Card): string {
@@ -48,9 +66,15 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
   const [hint, setHint] = useState<string | null>(null);
   const [muted, setMutedState] = useState(isMuted());
   const [dealing, setDealing] = useState(true);
+  const [moment, setMoment] = useState<{ id: number; text: string; tone: "good" | "bad" | "info"; spade?: boolean } | null>(null);
+  const momentTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const prev = useRef<PlayerView | null>(null);
   const holdTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const now = useNow(model.nextHandAt !== null || seats.some((s) => s.note));
+  const coarse = useCoarsePointer();
+  const [selected, setSelected] = useState<Card | null>(null);
+  const scrub = useRef<{ x: number; y: number; moved: boolean; card: Card | null } | null>(null);
+  const suppressClick = useRef(false);
 
   const handKey = `${view.handNumber}-${view.history.length}`;
 
@@ -74,7 +98,10 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
     const playedNow = view.tricks.length * 4 + view.trick.length;
     if (playedNow > playedBefore) {
       sfx.card();
-      if (!before.spadesBroken && view.spadesBroken) sfx.broken();
+      if (!before.spadesBroken && view.spadesBroken) {
+        sfx.broken();
+        flash("Spades are broken", "info", 0, true);
+      }
     }
     const bidsBefore = before.bids.filter((b) => b !== null).length;
     if (view.bids.filter((b) => b !== null).length > bidsBefore) sfx.select();
@@ -83,7 +110,25 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
       startHold(view.tricks[index], index);
       const t = view.tricks[index];
       // A nil bidder just took a trick: that nil is broken.
-      if (view.bids[t.winner] === 0 && view.won[t.winner] === 1) setTimeout(() => sfx.nilBroken(), 400);
+      if (view.bids[t.winner] === 0 && view.won[t.winner] === 1) {
+        setTimeout(() => sfx.nilBroken(), 400);
+        const good = teamOf(t.winner) !== teamOf(you);
+        flash(t.winner === you ? "Your nil is broken" : `${seats[t.winner].name}'s nil is broken`, good ? "good" : "bad", 400);
+      } else {
+        // A team just reached its bid, or can no longer reach it.
+        const left = 13 - view.tricks.length;
+        for (const team of [teamOf(you), 1 - teamOf(you)]) {
+          const need = (v: PlayerView) => [team, team + 2].reduce((n, s) => n + (v.bids[s] ? v.bids[s]! - v.won[s] : 0), 0);
+          const us = team === teamOf(you);
+          if (need(before) > 0 && need(view) === 0) {
+            flash(us ? "Bid made!" : "They made their bid", us ? "good" : "bad", 450);
+            if (us) setTimeout(() => sfx.made(), 450);
+          } else if (need(before) > 0 && need(before) <= left + 1 && need(view) > left) {
+            flash(us ? "Your team is set" : "They're set!", us ? "bad" : "good", 450);
+            setTimeout(() => sfx.set(), 450);
+          }
+        }
+      }
     } else if (view.trick.length > 0 && hold) {
       clearHold();
     }
@@ -91,6 +136,10 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
     const wasMyTurn = (before.phase === "playing" || before.phase === "bidding") && before.turn === you && before.phase === view.phase;
     if (myTurn && !wasMyTurn) {
       setTimeout(() => sfx.turn(), view.phase === "playing" && view.trick.length === 0 && view.tricks.length ? TRICK_PAUSE_MS : 150);
+    }
+    if (before.phase === "playing" && (view.phase === "handOver" || view.phase === "gameOver")) {
+      const last = view.history[view.history.length - 1];
+      if (last?.teams[teamOf(you)].nils.some((n) => n.made)) setTimeout(() => sfx.nilMade(), TRICK_PAUSE_MS);
     }
     if (before.phase !== "gameOver" && view.phase === "gameOver") {
       setTimeout(() => (view.winner === teamOf(you) ? sfx.win() : sfx.lose()), 900);
@@ -104,7 +153,21 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
     return () => clearTimeout(id);
   }, [dealing, handKey]);
 
-  useEffect(() => () => holdTimers.current.forEach(clearTimeout), []);
+  useEffect(
+    () => () => {
+      holdTimers.current.forEach(clearTimeout);
+      momentTimers.current.forEach(clearTimeout);
+    },
+    []
+  );
+
+  function flash(text: string, tone: "good" | "bad" | "info", delay = 0, spade = false) {
+    const id = Date.now() + Math.random();
+    momentTimers.current.push(
+      setTimeout(() => setMoment({ id, text, tone, spade }), delay),
+      setTimeout(() => setMoment((m) => (m && m.id === id ? null : m)), delay + 1700)
+    );
+  }
 
   function clearHold() {
     holdTimers.current.forEach(clearTimeout);
@@ -139,9 +202,21 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
   const myBidTurn = bidding && view.turn === you;
   const myTeam = teamOf(you);
 
+  useEffect(() => setSelected(null), [view.turn, view.phase, view.tricks.length, handKey]);
+
+  function playCard(card: Card) {
+    setSelected(null);
+    model.play(card);
+  }
+
   function onCardClick(card: Card) {
+    if (suppressClick.current) return;
     if (canPlay && view.legal.includes(card)) {
-      model.play(card);
+      if (!coarse || selected === card) playCard(card);
+      else {
+        setSelected(card);
+        sfx.tick();
+      }
       return;
     }
     if (view.phase === "playing") {
@@ -161,6 +236,7 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
       return s.kind === "bot" ? `${s.name} is bidding…` : `Waiting for ${s.name} to bid…`;
     }
     if (view.phase === "playing") {
+      if (canPlay && selected !== null && view.legal.includes(selected)) return `Tap the ${cardName(selected)} again to play it.`;
       if (busy) {
         const w = hold!.trick.winner;
         return `${seats[w].kind === "you" ? "You take" : `${seats[w].name} takes`} the trick.`;
@@ -180,8 +256,44 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
   const showSummary = view.phase === "handOver" && !busy;
   const showGameOver = view.phase === "gameOver" && !busy;
   const lastTrick = view.tricks.length ? view.tricks[view.tricks.length - 1] : null;
-  const handCards: (Card | null)[] = view.revealed ? view.hand : Array.from({ length: view.handCounts[you] }, () => null);
+  const handCards: (Card | null)[] = view.revealed ? [...view.hand].sort(displayOrder) : Array.from({ length: view.handCounts[you] }, () => null);
   const n = handCards.length;
+
+  // Touch: slide a finger along the hand to move the selection; flick up to play it.
+  const cardAt = (x: number, y: number): Card | null => {
+    const el = document.elementFromPoint(x, y)?.closest<HTMLElement>(".hand [data-card]");
+    return el ? Number(el.dataset.card) : null;
+  };
+  const scrubHandlers = {
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.pointerType === "mouse" || !view.revealed) return;
+      scrub.current = { x: e.clientX, y: e.clientY, moved: false, card: cardAt(e.clientX, e.clientY) };
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const st = scrub.current;
+      if (!st) return;
+      if (!st.moved && Math.hypot(e.clientX - st.x, e.clientY - st.y) > 10) st.moved = true;
+      if (!st.moved || !canPlay) return;
+      const c = cardAt(e.clientX, e.clientY);
+      if (c !== null && c !== selected && view.legal.includes(c)) {
+        setSelected(c);
+        sfx.tick();
+      }
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      const st = scrub.current;
+      scrub.current = null;
+      if (!st || !st.moved) return;
+      suppressClick.current = true;
+      setTimeout(() => (suppressClick.current = false), 0);
+      const flick = st.y - e.clientY > 48;
+      const card = selected ?? st.card;
+      if (flick && canPlay && card !== null && view.legal.includes(card)) playCard(card);
+    },
+    onPointerCancel: () => {
+      scrub.current = null;
+    }
+  };
 
   return (
     <div className="table-screen">
@@ -255,6 +367,14 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
           />
         )}
 
+        {moment && (
+          <div key={moment.id} className={`moment is-${moment.tone}`} role="status">
+            {moment.spade && <SuitIcon suit={3} size={18} />}
+            {moment.text}
+          </div>
+        )}
+        {moment?.spade && <div key={`burst-${moment.id}`} className="spade-burst" aria-hidden="true"><SuitIcon suit={3} size={180} /></div>}
+
         <div className="self-plate">
           <SeatPlate seat={you} view={view} display={seats[you]} partner toAct={canPlay || myBidTurn} />
         </div>
@@ -265,7 +385,7 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
       </main>
 
       <footer className={`me ${canPlay ? "is-turn" : ""}`}>
-        <div className={`hand ${dealing ? "is-dealing" : ""}`} style={{ "--n": n } as React.CSSProperties} key={`${handKey}-${view.revealed}`}>
+        <div className={`hand ${dealing ? "is-dealing" : ""}`} style={{ "--n": n } as React.CSSProperties} key={`${handKey}-${view.revealed}`} {...scrubHandlers}>
           {handCards.map((card, i) => {
             if (card === null) return <PlayingCard key={`down-${i}`} faceDown className="hand-card" style={{ "--i": i } as React.CSSProperties} />;
             const playable = canPlay && view.legal.includes(card);
@@ -275,6 +395,7 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
                 key={card}
                 card={card}
                 onClick={() => onCardClick(card)}
+                selected={selected === card}
                 className={`hand-card ${playable ? "is-playable" : ""} ${dim ? "is-dim" : ""}`}
                 style={{ "--i": i } as React.CSSProperties}
               />

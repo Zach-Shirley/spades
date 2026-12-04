@@ -1,5 +1,7 @@
 # Spades
 
+![Bidding with the suggested bid marked, then a few tricks against Normal bots](docs/screenshots/hero.gif)
+
 The classic four-player partnership card game in the browser: bidding, nil and blind nil, bags, and a race to 500. You and a partner play against two bots at Easy, Normal or Hard, or you open a room and play friends online, with bots filling the empty seats. It installs as an app, and bot games work offline.
 
 **Status: complete, deployed and playable.** Scripted browser runs and an exploratory AI tester have played it through. Real groups of players have not, and it has not been tried on a physical phone.
@@ -14,11 +16,22 @@ Online rooms use a free server that sleeps when nobody is playing. The first con
 |---|---|---|
 | ![The bid panel with every seat's bid and a suggested bid](docs/screenshots/desktop-bidding.webp) | ![Each team's hand scored line by line](docs/screenshots/desktop-summary.webp) | ![Cards stay face down while blind nil is still possible](docs/screenshots/desktop-blind-nil.webp) |
 
-<img src="docs/screenshots/phone-trick.webp" alt="Phone layout during a trick" width="270">
+<img src="docs/screenshots/phone-bidding.webp" alt="Phone layout while bidding: the bid panel docks above the hand so every seat stays visible" width="270"> <img src="docs/screenshots/phone-trick.webp" alt="Phone layout during a trick" width="270">
 
-The screenshots come from `node scripts/screenshots.mjs <url>`.
+The screenshots come from `node scripts/screenshots.mjs <url>`, and the GIF from `node scripts/hero-gif.mjs <url>`.
 
 ## How to play
+
+**Quick start:**
+
+1. Press **New game**. You and the player across from you (your partner) play against the other two.
+2. **Bid** how many tricks you think your hand will take. The dot marks what a bot would bid with your cards. Your bid and your partner's add up to your team's contract.
+3. **Play** a card each trick. Follow the suit that was led if you can. Spades beat every other suit, but you can't lead them until one has been played.
+4. Make your contract for 10 points a trick bid. Every extra trick is a **bag**, worth 1 point, and every 10 bags cost 100 points. Fall short and you lose 10 points a trick bid. First team to 500 wins.
+
+On a phone, tap a card to lift it and tap it again to play it. You can also slide a finger along your hand to pick a card and flick it up to play.
+
+### Full rules
 
 Standard partnership Spades:
 
@@ -32,7 +45,7 @@ Standard partnership Spades:
 - **Blind nil:** bid nil before looking at your cards, for ±200. By default only a team trailing by 100 or more may bid it. When it is open to you, your cards are dealt face down. You can look, which gives up blind nil, or bid it on your turn.
 - **End:** the first team to 500 wins. If both teams pass 500 in the same hand, the higher score wins, and a tie plays another hand. With the mercy rule on, a team that falls to −200 loses.
 
-Tap a dimmed card to see why it can't be played. The bid panel marks the bid a bot would make with your hand. The team board under the top bar shows both scores, both bag counts and, during play, each team's tricks against its bid. **Last trick**, **Tricks** and **Scores** review the hand and the game.
+Tap a dimmed card to see why it can't be played. With a mouse, one click plays a card; on a touch screen the first tap selects it. Your hand is sorted so the suits alternate colour, with spades on the right. Short call-outs mark the big moments, each with its own sound: spades breaking, a bid made, a team set, a nil broken. A team that makes a nil gets a chime, and a winning team gets falling suit confetti. The bid panel marks the bid a bot would make with your hand. The team board under the top bar shows both scores, both bag counts and, during play, each team's tricks against its bid. **Last trick**, **Tricks** and **Scores** review the hand and the game.
 
 ### House rules
 
@@ -50,20 +63,22 @@ Blind nil here does not include the card exchange with partner that some groups 
 ## Bots
 
 - **Easy** counts its tricks roughly and adds noise to its bid. It never bids nil. It takes a trick whenever it can, pays no attention to its partner, and plays a random legal card one time in four.
-- **Normal** counts honours, spade length and trumping chances to make its bid. It bids nil on hands that are safe enough, and is more willing when its partner has bid a solid contract. It never makes a second nil on one team, and shades its bid up when its team is close to 10 bags. In play it decides each trick whether the team still needs tricks (or can set the opponents) or should duck to avoid bags. It does not overtake a partner whose card will hold. It wins cheaply as last to play and trumps in with its lowest winning spade. As a nil bidder it sheds its highest card that still loses. With a nil partner it cashes winners and plays high in front of them. Against a nil opponent it leads low and lets them win tricks. When its team is far behind late in the game, it gambles on blind nil.
-- **Hard** bids like Normal but chooses every card by simulation. It tracks which players have shown out of which suits. For each decision it deals the unseen cards 128 times (96 on the online server), consistently with those voids. It plays each legal card out to the end of the hand with the Normal policy for all four seats. Then it picks the card with the best average result, scored exactly: contract, nils, bags and the bag penalty, for its team against the other.
+- **Normal** counts honours, spade length and trumping chances to make its bid. It bids nil on hands that are safe enough, and is more willing when its partner has bid a solid contract. It never makes a second nil on one team, and shades its bid up when its team is close to 10 bags. In play it decides each trick whether the team still needs tricks or should duck to avoid bags. Once its own bid is made it only keeps fighting to set the opponents when they need nearly every trick left, so it can't be baited into collecting bags chasing a set that will never come. It does not overtake a partner whose card will hold. It wins cheaply as last to play and trumps in with its lowest winning spade. As a nil bidder it sheds its highest card that still loses. With a nil partner it cashes winners and plays high in front of them. Against a nil opponent it leads low and lets them win tricks. When its team is far behind late in the game, it gambles on blind nil.
+- **Hard** chooses its bids and its cards by simulation.
+  - **Bidding:** it takes the formula's bid, its neighbours and (on a near-nil hand) nil, and tries each on sampled deals: the seats still to bid answer with the formula, and the hand is played out. It bids whichever scored best on average.
+  - **Play:** it tracks which players have shown out of which suits. For each decision it deals the unseen cards consistently with those voids, then keeps the deals that fit the bids: a seat that bid 5 probably holds about five tricks, and a nil bidder probably holds no high spades. It plays each legal card out to the end of the hand with the Normal policy for all four seats, 128 deals per decision (96 on the online server), and picks the card with the best average result, scored exactly: contract, nils, bags and the bag penalty, for its team against the other.
 
 ### Simulation
 
-`npm run sim -- <games> <samples>` plays full games (to 500) of one team of bots against another. The teams swap seats every game, so the first bid favours nobody. Measured on 2026-12-03:
+`npm run sim -- <games> <samples>` plays full games (to 500) of one team of bots against another. The teams swap seats every game, so the first bid favours nobody. Measured on 2026-12-03, after the polish pass:
 
 | Match | Games | Win rate | Points per hand | Contracts made | Bags per hand |
 |---|---|---|---|---|---|
-| Normal vs Easy | 200 | Normal **96%** | 40.8 vs 15.3 | 97% vs 73% | 1.94 vs 0.94 |
-| Hard (128 samples) vs Normal | 40 | Hard **70%** | 43.2 vs 19.0 | 88% vs 93% | 1.13 vs 2.02 |
-| Hard (64 samples) vs Easy | 30 | Hard **100%** | 39.4 vs 8.1 | 91% vs 71% | 1.68 vs 1.40 |
+| Normal vs Easy | 200 | Normal **93.5%** | 43.5 vs 17.1 | 97% vs 75% | 1.72 vs 1.13 |
+| Hard (128 samples) vs Normal | 40 | Hard **87.5%** | 56.4 vs 20.0 | 88% vs 94% | 1.17 vs 1.94 |
+| Hard (64 samples) vs Easy | 30 | Hard **100%** | 61.6 vs 9.7 | 94% vs 69% | 1.60 vs 1.26 |
 
-Normal made 156 of its 171 nil bids against Easy. Against Hard, Normal's nils fared worse (22 of 55), because Hard sets them. Hard takes far fewer bags than Normal, and it trades a few of its own contracts for setting the opponents.
+Before the polish pass, Hard beat Normal 70% of the time. Simulated bidding is the main reason for the jump: Hard now bids nil far more often and makes most of them (77 of 87 against Normal), while Normal's nils mostly fail against it (18 of 46). Against the previous version of itself (60 games each, 48 samples), the new Hard won 63% with both changes, 58% with only the simulated bids, and 52% with only the bid-reading deals. The new Normal beat the previous Normal 56% of the time over 300 games, thanks to the bag-aware set rule.
 
 ## Online multiplayer
 
@@ -112,7 +127,7 @@ npm run sim -- 40 32      # bot simulation (games, samples per Hard move)
 
 ## Verification
 
-Automated (`npm test`, 47 tests, Vitest):
+Automated (`npm test`, 50 tests, Vitest):
 
 - **Engine** (25): dealing, bidding order and dealer rotation, bid validation, nil turned off. Blind nil: who may bid it, cards hidden before looking, looking gives up the option, and the off and always settings. Spades can't be led before they break, except from an all-spade hand. Follow suit; trick winners with and without trumps; breaking spades. Scoring: an exact contract, overtricks, a set, the 10-bag penalty (including landing exactly on 10, and two penalties in one hand), nil made and broken (the nil bidder's tricks count as bags, not toward the contract), blind nil at ±200, double nil. Plus a full hand's bookkeeping, game end, a tie past the target playing on, and the mercy rule.
 - **Random-play invariants** (1): 100 random games across five rule sets, checking:
@@ -120,7 +135,7 @@ Automated (`npm test`, 47 tests, Vitest):
   - 13 tricks per hand, bags always 0–9, and every hand's score recomputed independently;
   - that no view ever shows another seat's cards, or a seat's own before it looks;
   - a winner with the higher score at the end.
-- **Bots** (11): every difficulty plays complete legal games, including blind nil. Bids are always 0–13 and trick counts are sane. Bots bid nil on low hands, never with high spades, and never after a partner's nil. They gamble on blind nil only when far behind. In play they duck as a nil bidder, cover a nil partner, don't overtake a winning partner, and win cheaply as last to play. Sampled deals respect voids. Normal beats Easy.
+- **Bots** (14): every difficulty plays complete legal games, including blind nil. Bids are always 0–13 and trick counts are sane. Bots bid nil on low hands, never with high spades, and never after a partner's nil. They gamble on blind nil only when far behind. In play they duck as a nil bidder, cover a nil partner, don't overtake a winning partner, and win cheaply as last to play. Sampled deals respect voids. Hard's simulated bid stays within what its team has left, its imagined deals give a nil bidder far fewer top spades than blind sampling does, and a team that has made its bid ducks instead of chasing a set the opponents will make anyway. Normal beats Easy.
 - **Server** (10, over real Socket.IO connections):
   - rooms: creating and joining, choosing a seat in the lobby, a full room refusing a fifth player;
   - hand privacy, and refused out-of-turn bids, junk bids, blind bids after looking, and early spade leads;
@@ -129,7 +144,7 @@ Automated (`npm test`, 47 tests, Vitest):
 
 Browser checks:
 
-- `node scripts/e2e.mjs solo <url> desktop|phone [difficulty]` plays a full game to the end by clicking like a player. It reveals or bids blind nil when offered, takes the suggested bid or a random one, plays random legal cards, and fails on any console error.
+- `node scripts/e2e.mjs solo <url> desktop|phone [difficulty]` plays a full game to the end by clicking like a player. It reveals or bids blind nil when offered, takes the suggested bid or a random one, plays random legal cards, and fails on any console error. At phone size it plays with touch: tap to select and tap again to play, plus one card flicked up with real touch events.
 - `node scripts/e2e.mjs multi <url>` runs two browsers (a desktop host and a phone guest) against the deployed server. It creates a room, joins by link and starts with two bots, then checks that the two hands are disjoint. Then it plays four tricks, refreshes the guest and checks the seat and hand come back. Finally it closes the guest, sees the countdown and the bot takeover, and finishes the hand with the bot in that seat.
 - An exploratory pass on the live site by a separate AI tester (Claude Sonnet, about 4 hands at target 200 with blind nil set to Always). It checked every hand summary by hand, including a broken blind nil, a broken nil whose tricks became bags, and a mercy-rule loss, and found no rule or scoring errors. It also checked spade-lead and follow-suit hints, partner play, dialogs, restart confirmation, resume after reload, and the phone layout. Its findings were fixed: the game-ending hand now shows its breakdown on the game-over screen, the blind-nil text matches the table rule, and the blind-nil panel closes once you bid it.
 
@@ -141,9 +156,9 @@ Never tested: a physical phone or tablet, Safari or Firefox, how the sounds actu
 - There are no accounts, chat or public matchmaking; rooms are private and joined by code.
 - Names are free text (letters, numbers and a little punctuation, up to 16 characters) and are not moderated.
 - Hot-seat play (several people sharing one screen) is not offered, because Spades hands are secret. Play online from separate devices instead.
-- Hard runs on the main thread in solo play. It takes tens of milliseconds per card on a laptop; a slow phone may pause briefly.
-- The bots bid from a trick-counting formula, not by simulating the bid, and Hard's sampled deals do not use what the bids reveal about the hands.
-- At phone width all 13 cards fit in one row, so each card shows only a narrow strip until the hand thins out.
+- Hard runs on the main thread in solo play. On a laptop a card takes about 60 ms on average (at most about 0.35 s) and a bid about 40 ms; a slow phone may pause briefly.
+- Normal and Easy bid from a trick-counting formula. Hard's bid simulation plays the hand out with the Normal policy, so it judges a bid by how Normal would play it.
+- At phone width all 13 cards fit in one row, so each card shows only a narrow strip until the hand thins out. Tap-to-select and sliding along the hand make the strips easy to pick.
 
 ## Story
 

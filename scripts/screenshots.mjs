@@ -1,6 +1,6 @@
 // README screenshots: node scripts/screenshots.mjs <url> <outDir>
 // Captures the bid panel, a settled trick (three cards down, your turn), the blind-nil prompt and
-// a hand summary, at desktop size, plus a trick at phone size.
+// a hand summary, at desktop size, plus bidding and a trick at phone size.
 import { chromium, devices } from "playwright";
 import { mkdirSync } from "node:fs";
 
@@ -26,6 +26,13 @@ async function open(options, settings, extra = () => {}) {
 
 const base = { difficulty: "hard", playerName: "You", pace: 0.5, rules: { targetScore: 500 } };
 
+/** Play a card like a player: tap its visible edge; on touch screens tap the lifted card again. */
+async function playOne(page) {
+  await page.locator(".me.is-turn .hand-card.is-playable").first().click({ force: true, position: { x: 8, y: 30 } });
+  const selected = page.locator(".hand-card.is-selected");
+  if (await selected.count()) await selected.click({ force: true, position: { x: 20, y: 30 } });
+}
+
 /** Bid what the bot suggests. */
 async function bid(page) {
   const suggested = page.locator(".bid-grid .bid-btn.is-suggested");
@@ -38,7 +45,7 @@ async function trick(name, options) {
   const { browser, page } = await open(options, base);
   await page.locator(".bid-grid").waitFor();
   await page.waitForTimeout(900);
-  if (name.includes("desktop")) await page.screenshot({ path: `${outDir}/readme-desktop-bidding.png` });
+  await page.screenshot({ path: `${outDir}/${name.replace("trick", "bidding")}.png` });
   await bid(page);
   for (let i = 0; i < 3000; i++) {
     if (await page.locator(".me.is-turn .hand-card.is-playable").count()) {
@@ -48,7 +55,7 @@ async function trick(name, options) {
         await page.screenshot({ path: `${outDir}/${name}.png` });
         break;
       }
-      await page.locator(".me.is-turn .hand-card.is-playable").first().click({ force: true });
+      await playOne(page);
     }
     await page.waitForTimeout(150);
   }
@@ -61,7 +68,7 @@ async function trick(name, options) {
         break;
       }
       const playable = page.locator(".me.is-turn .hand-card.is-playable");
-      if (await playable.count()) await playable.first().click({ force: true });
+      if (await playable.count()) await playOne(page);
       await page.waitForTimeout(150);
     }
   }

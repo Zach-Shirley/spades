@@ -18,6 +18,14 @@ export interface PlayContext {
   tricksLeft: number;
   /** voids[seat][suit]: that seat has shown out of the suit. */
   voids: readonly (readonly boolean[])[];
+  /** Team bags carried into this hand, when known. */
+  bags?: readonly number[];
+}
+
+/** How many spare tricks the opponents may have before a team that has made its bid stops trying to set them. */
+export let SET_SLACK = 2;
+export function setSetSlack(v: number) {
+  SET_SLACK = v;
 }
 
 // ------------------------------------------------------------------ small helpers
@@ -108,8 +116,12 @@ export function heuristicPlay(ctx: PlayContext): Card {
   const oppNils = [0, 1, 2, 3].filter((s) => s % 2 === oppTeam && liveNil(ctx, s)) as Seat[];
   const need = contractNeed(ctx, team);
   const oppNeed = contractNeed(ctx, oppTeam);
-  // Win while our contract is short, or while the opponents can still make theirs (set them).
-  const goal: Goal = need > 0 || (oppNeed > 0 && oppNeed <= ctx.tricksLeft) || partnerNil ? "win" : "duck";
+  // Win while our contract is short, or while setting the opponents is realistic. Chasing a set
+  // they will make anyway only collects bags, so past our contract we go for it when they need
+  // nearly every trick left, or with few bags on the books.
+  const setSlack = ctx.tricksLeft - oppNeed;
+  const chaseSet = oppNeed > 0 && setSlack >= 0 && setSlack <= SET_SLACK + (ctx.bags ? (ctx.bags[team] <= 4 ? 1 : 0) : 0);
+  const goal: Goal = need > 0 || chaseSet || partnerNil ? "win" : "duck";
 
   if (ctx.trick.length === 0) return lead(ctx, goal, partnerNil, oppNils);
   return follow(ctx, goal, partnerNil, oppNils, need);

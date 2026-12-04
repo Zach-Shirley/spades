@@ -20,6 +20,9 @@ import { heuristicPlay, type PlayContext } from "./heuristic";
 export type Difficulty = "easy" | "normal" | "hard";
 export const DIFFICULTIES: readonly Difficulty[] = ["easy", "normal", "hard"];
 
+/** Hard's two refinements, switchable so simulations can measure each one. */
+export const HARD_TUNING = { simulatedBids: true, bidInformedDeals: true };
+
 export interface BotOptions {
   rng?: Rng;
   /** Hard only: number of sampled deals per decision. */
@@ -51,6 +54,7 @@ export function contextFromView(view: PlayerView): PlayContext {
     bids: view.bids.map((b) => b ?? 0),
     won: view.won,
     tricksLeft: 13 - view.tricks.length,
+    bags: view.bags,
     voids: knownVoids([...view.tricks.map((t) => t.plays), view.trick])
   };
 }
@@ -185,7 +189,70 @@ export function botBid(view: PlayerView, difficulty: Difficulty, options: BotOpt
     const est = estimateTricks(view.hand) + (rng() - 0.5) * 2.2;
     return Math.max(1, Math.min(13, Math.round(est)));
   }
+  if (difficulty === "hard" && HARD_TUNING.simulatedBids) return monteCarloBid(view, rng, Math.max(16, Math.round((options.samples ?? 48) / 2)));
   return strategicBid(view);
+}
+
+/**
+ * Hard bidding: try the formula's bid and its neighbours (and nil, when the hand is close to one)
+ * on sampled deals. The seats still to bid answer with the formula, then everyone plays the hand
+ * out with the heuristic, and the bid with the best average score difference wins.
+ */
+export function monteCarloBid(view: PlayerView, rng: Rng, samples: number): number {
+  const base = strategicBid(view);
+  const partnerBid = view.bids[partnerOf(view.seat)];
+  const room = Math.max(1, 13 - teamContract(view));
+  const est = Math.round(estimateTricks(view.hand));
+  const candidates = new Set<number>();
+  for (const b of [base - 1, base, base + 1, est]) if (b >= 1 && b <= room) candidates.add(b);
+  const nilOk = view.rules.nil && partnerBid !== 0;
+  if (nilOk && (base === 0 || nilRisk(view.hand) < 2.6)) candidates.add(0);
+  if (base === 0) candidates.add(0);
+  if (candidates.size <= 1) return base;
+
+  const order = [1, 2, 3, 4].map((k) => ((view.dealer + k) % 4) as Seat);
+  const later = order.slice(order.indexOf(view.seat) + 1);
+  const leader = order[0];
+  const totals = new Map<number, number>();
+  for (const c of candidates) totals.set(c, 0);
+  const noVoids = [0, 1, 2, 3].map(() => [false, false, false, false]);
+
+  for (let i = 0; i < samples; i++) {
+    const hands = sampleDeal(view, rng, noVoids, new Set());
+    for (const mine of candidates) {
+      const bids = view.bids.map((b) => b ?? 0);
+      bids[view.seat] = mine;
+      const asked = [...view.bids];
+      asked[view.seat] = mine;
+      for (const s of later) {
+        const b = strategicBid({ ...view, seat: s, hand: hands[s], bids: asked, revealed: true });
+        bids[s] = b;
+        asked[s] = b;
+      }
+      const sim: SimState = {
+        hands: hands.map((h) => [...h]),
+        trick: [],
+        tricksDone: 0,
+        spadesBroken: false,
+        played: new Array<boolean>(52).fill(false),
+        won: [0, 0, 0, 0],
+        voids: noVoids.map((v) => [...v]),
+        turn: leader
+      };
+      while (sim.tricksDone < 13) simPlay(sim, heuristicPlay(simContext(sim, bids)));
+      totals.set(mine, totals.get(mine)! + simUtility(view, sim.won, bids));
+    }
+  }
+  // Ties (and near-ties) go to the formula's bid.
+  let best = base;
+  let bestValue = totals.get(base) ?? -Infinity;
+  for (const [c, v] of totals) {
+    if (v > bestValue + samples * 2) {
+      best = c;
+      bestValue = v;
+    }
+  }
+  return best;
 }
 
 // ---------------------------------------------------------------- playing
@@ -247,6 +314,53 @@ export function sampleDeal(view: PlayerView, rng: Rng, voids: boolean[][], playe
     if (ok) return hands.map((h) => h.sort((a, b) => a - b));
   }
   throw new Error("Could not sample a deal.");
+}
+
+/**
+ * Sample deals, then keep the ones that fit the bids: a seat that bid 5 probably holds about five
+ * tricks, and a nil bidder probably holds a nil-shaped hand. Draws three times as many deals as
+ * needed and resamples them by that likelihood, so the bids shape what the bot expects to see.
+ */
+export function informedDeals(view: PlayerView, rng: Rng, voids: boolean[][], played: Set<Card>, samples: number): Card[][][] {
+  const playedBy: Card[][] = [[], [], [], []];
+  for (const t of view.tricks) for (const p of t.plays) playedBy[p.seat].push(p.card);
+  for (const p of view.trick) playedBy[p.seat].push(p.card);
+  const pool: { hands: Card[][]; w: number }[] = [];
+  let total = 0;
+  for (let i = 0; i < samples * 3; i++) {
+    const hands = sampleDeal(view, rng, voids, played);
+    let w = 1;
+    for (let s = 0; s < 4; s++) {
+      const bid = view.bids[s];
+      if (s === view.seat || bid === null || view.blind[s]) continue;
+      const full = [...hands[s], ...playedBy[s]];
+      if (bid === 0) {
+        const risk = nilRisk(full);
+        w *= risk === Infinity ? 0.08 : Math.exp(-risk / 2);
+      } else {
+        const d = estimateTricks(full) - bid;
+        w *= Math.exp(-(d * d) / (2 * 1.7 * 1.7));
+      }
+    }
+    pool.push({ hands, w });
+    total += w;
+  }
+  // Systematic resampling.
+  const out: Card[][][] = [];
+  const step = total / samples;
+  let u = rng() * step;
+  let acc = 0;
+  let k = 0;
+  for (const p of pool) {
+    acc += p.w;
+    while (k < samples && u < acc) {
+      out.push(p.hands);
+      u += step;
+      k++;
+    }
+  }
+  while (out.length < samples) out.push(pool[out.length % pool.length].hands);
+  return out;
 }
 
 interface SimState {
@@ -329,8 +443,8 @@ export function monteCarloPlay(view: PlayerView, rng: Rng, samples: number): Car
   const totals = new Map<Card, number>();
   for (const c of legal) totals.set(c, 0);
 
-  for (let i = 0; i < samples; i++) {
-    const hands = sampleDeal(view, rng, voids, played);
+  const deals = HARD_TUNING.bidInformedDeals ? informedDeals(view, rng, voids, played, samples) : Array.from({ length: samples }, () => sampleDeal(view, rng, voids, played));
+  for (const hands of deals) {
     const base: SimState = {
       hands,
       trick: [...view.trick],

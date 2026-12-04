@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { BAG_LIMIT, BAG_PENALTY, teamOf, type CompletedTrick, type HandResult, type Seat, type Team } from "../engine/game";
 import type { PlayerView } from "../engine/view";
-import { PlayingCard } from "./Card";
+import { PlayingCard, SuitIcon } from "./Card";
 import { POSITION_NAMES, relativePosition, teamName, type SeatDisplay, type TableModel } from "./model";
 
 export function Dialog({ title, onClose, children, wide, className = "" }: { title: string; onClose?: () => void; children: ReactNode; wide?: boolean; className?: string }) {
@@ -139,7 +139,9 @@ export function LastTrickDialog({ trick, seats, you, onClose }: { trick: Complet
           </div>
         ))}
       </div>
-      <p className="center">{trick.winner === you ? "You" : seats[trick.winner].name} took it.</p>
+      <p className="last-trick-caption">
+        {trick.winner === you ? "You" : seats[trick.winner].name} took the trick
+      </p>
     </Dialog>
   );
 }
@@ -212,6 +214,32 @@ export function HandSummaryDialog({ model, now }: { model: TableModel; now: numb
   );
 }
 
+const CONFETTI = Array.from({ length: 36 }, (_, i) => ({
+  suit: (i % 4) as 0 | 1 | 2 | 3,
+  x: (i * 37) % 100,
+  delay: ((i * 53) % 90) / 100,
+  dur: 2.2 + ((i * 29) % 12) / 10,
+  spin: ((i * 71) % 2 ? 1 : -1) * (180 + ((i * 17) % 360)),
+  size: 12 + ((i * 13) % 14)
+}));
+
+/** Falling suit symbols behind the win dialog. */
+function Confetti() {
+  return (
+    <div className="confetti" aria-hidden="true">
+      {CONFETTI.map((c, i) => (
+        <span
+          key={i}
+          className={c.suit === 1 || c.suit === 2 ? "is-red" : ""}
+          style={{ left: `${c.x}%`, animationDelay: `${c.delay}s`, animationDuration: `${c.dur}s`, "--spin": `${c.spin}deg` } as React.CSSProperties}
+        >
+          <SuitIcon suit={c.suit} size={c.size} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function GameOverDialog({ model }: { model: TableModel }) {
   const { view, seats } = model;
   const you = view.seat;
@@ -225,6 +253,7 @@ export function GameOverDialog({ model }: { model: TableModel }) {
   const [sheet, setSheet] = useState(false);
   return (
     <Dialog title={won ? "Your team wins!" : "Game over"} className="gameover-dialog" wide>
+      {won && <Confetti />}
       <p className="center big">
         {won ? `You and ${seats[(you + 2) % 4].name} win` : `${teamName(seats, winner, you)} win`}
         {mercy ? " (the other team fell to −200)." : "."}
@@ -248,7 +277,7 @@ export function GameOverDialog({ model }: { model: TableModel }) {
         </details>
       )}
       <p className="dialog-sub center">
-        {view.history.length} hands · {nils.filter((n) => n.made).length}/{nils.length} nils made ·{" "}
+        {view.history.length} hand{view.history.length === 1 ? "" : "s"} · {nils.filter((n) => n.made).length}/{nils.length} nils made ·{" "}
         <button className="link-btn" onClick={() => setSheet(true)}>Full scoreboard</button>
       </p>
       {sheet && <ScoreSheet view={view} seats={seats} onClose={() => setSheet(false)} />}

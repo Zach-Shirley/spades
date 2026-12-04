@@ -81,7 +81,7 @@ function Home(props: { settings: SoloSettings; setSettings: (s: SoloSettings) =>
     <div className="home">
       <div className="home-hero">
         <div className="hero-fan" aria-hidden="true">
-          {[38, 12, 51, 25].map((c, i) => (
+          {[12, 25, 38, 51].map((c, i) => (
             <PlayingCard key={c} card={c} className="hero-card" style={{ "--i": i } as React.CSSProperties} />
           ))}
         </div>
@@ -225,7 +225,7 @@ function SoloGame({ settings, resume, onExit }: { settings: SoloSettings; resume
   const rulesText = [
     `game to ${r.targetScore}`,
     r.nil ? "nil allowed" : "no nil",
-    !r.nil || r.blindNil === "off" ? "no blind nil" : r.blindNil === "always" ? "blind nil any time" : "blind nil when down 100+",
+    !r.nil || r.blindNil === "off" ? "no blind nil" : r.blindNil === "always" ? "blind nil on any hand" : "blind nil when 100+ behind",
     r.mercy ? "−200 loses" : null
   ].filter(Boolean).join(" · ");
   return (
@@ -240,7 +240,7 @@ function SoloGame({ settings, resume, onExit }: { settings: SoloSettings; resume
           }}
         >
           <p className="muted">
-            Bots: {model.difficulty}. Rules: {rulesText}. Your game is saved in this browser.
+            Bots: {model.difficulty}{settings.pace < 1 ? ", fast" : ""}. Rules: {rulesText}. Your game is saved in this browser.
           </p>
           <div className="dialog-actions column">
             <button className="secondary-btn" onClick={() => setMenu(false)}>Keep playing</button>

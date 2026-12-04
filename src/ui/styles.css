@@ -597,10 +597,10 @@ button:disabled {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(8, 2, 4, 0.6);
+  background: rgba(4, 8, 20, 0.72);
   backdrop-filter: blur(4px);
   z-index: 50;
-  animation: fade 0.2s ease;
+  animation: fade 0.14s ease;
 }
 @keyframes fade {
   from { opacity: 0; }
@@ -808,6 +808,16 @@ button:disabled {
 }
 .last-card {
   --card-w: 64px;
+}
+.last-trick-caption {
+  width: fit-content;
+  margin: 14px auto 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(233, 185, 110, 0.12);
+  color: var(--gold);
+  font-weight: 650;
+  font-size: 14px;
 }
 .slot-top { grid-area: top; }
 .slot-left { grid-area: left; }
@@ -1333,6 +1343,7 @@ button:disabled {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
+  white-space: nowrap;
 }
 .team-score.is-us .team-label {
   color: #a9c4ff;
@@ -1409,7 +1420,7 @@ button:disabled {
   position: absolute;
   left: 50%;
   top: 50%;
-  transform: translate(-50%, -52%);
+  translate: -50% -52%;
   width: min(400px, calc(100% - 24px));
   padding: 16px 18px 18px;
   border-radius: 20px;
@@ -1431,7 +1442,7 @@ button:disabled {
 @keyframes pop-in {
   from {
     opacity: 0;
-    transform: translate(-50%, -46%) scale(0.97);
+    transform: translateY(14px) scale(0.97);
   }
 }
 .bid-panel h3 {
@@ -1597,6 +1608,40 @@ button:disabled {
   }
 }
 
+/* Phones: the bid panel docks above your hand, so the seats around the table stay in view. */
+@media (max-width: 640px) {
+  .bid-panel {
+    top: auto;
+    bottom: 6px;
+    translate: -50% 0;
+    width: calc(100% - 16px);
+    padding: 12px 12px 12px;
+    gap: 8px;
+    border-radius: 18px;
+  }
+  .bid-panel h3 {
+    font-size: 17px;
+  }
+  .bid-panel.is-compact {
+    width: auto;
+    padding: 8px;
+  }
+  .bid-order li {
+    min-width: 0;
+    padding: 3px 2px;
+  }
+  .bid-what {
+    font-size: 14px;
+  }
+  .bid-help {
+    min-height: 0;
+  }
+  .table-screen:has(.bid-panel) .self-plate,
+  .table-screen:has(.bid-panel) .status-line {
+    visibility: hidden;
+  }
+}
+
 .final-hand {
   margin: 8px 0 4px;
 }
@@ -1605,4 +1650,146 @@ button:disabled {
   color: var(--muted);
   font-size: 13px;
   margin-bottom: 8px;
+}
+
+/* ------------------------------------------------------------ polish: selection, moments, confetti */
+
+.me .hand .hand-card.is-selected {
+  translate: 0 -26px;
+  box-shadow: 0 0 0 3px var(--gold), 0 14px 26px rgba(0, 0, 0, 0.4);
+  z-index: 2;
+}
+@media (pointer: coarse) {
+  .hand {
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .hand-card.is-playable:hover {
+    translate: 0 -8px;
+  }
+}
+
+.moment {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  translate: -50% -50%;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-weight: 750;
+  font-size: 16px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+  background: rgba(10, 16, 36, 0.92);
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+  animation: moment 1.7s cubic-bezier(0.2, 0.9, 0.2, 1) forwards;
+}
+.moment.is-good {
+  color: var(--good);
+  border-color: rgba(122, 211, 160, 0.5);
+  box-shadow: 0 0 0 4px rgba(122, 211, 160, 0.08), 0 14px 40px rgba(0, 0, 0, 0.45);
+}
+.moment.is-bad {
+  color: var(--bad);
+  border-color: rgba(255, 139, 139, 0.45);
+}
+.moment.is-info {
+  color: var(--gold);
+  border-color: rgba(233, 185, 110, 0.5);
+}
+@keyframes moment {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.85);
+  }
+  14% {
+    opacity: 1;
+    transform: translateY(0) scale(1.06);
+  }
+  24% {
+    transform: scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+.spade-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  z-index: 1;
+  color: var(--gold);
+  pointer-events: none;
+  animation: spade-burst 1.2s ease-out forwards;
+}
+@keyframes spade-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-12deg);
+  }
+  25% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6) rotate(6deg);
+  }
+}
+
+.gameover-dialog {
+  position: relative;
+}
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+.gameover-dialog > :not(.confetti) {
+  position: relative;
+  z-index: 1;
+}
+.confetti span {
+  position: absolute;
+  top: -30px;
+  color: #dfe6ff;
+  opacity: 0.6;
+  animation-name: confetti-fall;
+  animation-timing-function: cubic-bezier(0.3, 0.1, 0.6, 1);
+  animation-iteration-count: 2;
+  animation-fill-mode: backwards;
+}
+.confetti span.is-red {
+  color: var(--suit-red-bright, #ff6b81);
+}
+@keyframes confetti-fall {
+  from {
+    transform: translateY(0) rotate(0deg);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateY(110vh) rotate(var(--spin));
+    opacity: 0.2;
+  }
+}
+@media (max-width: 640px) {
+  .moment {
+    font-size: 14.5px;
+    padding: 8px 14px;
+    top: 46%;
+  }
 }

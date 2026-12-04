@@ -3,8 +3,8 @@ import { CLUBS, DIAMONDS, HEARTS, SPADES, makeCard, sortHand, type Card } from "
 import { createGame, legalPlays, nextHand, placeBid, playCard, type GameState, type Seat } from "../src/engine/game";
 import { makeRng } from "../src/engine/rng";
 import { viewFor } from "../src/engine/view";
-import { DIFFICULTIES, botAct, botBid, botPlay, estimateTricks, nilRisk, sampleDeal, strategicBid, wantsBlindNil } from "../src/bots/bots";
-import { heuristicPlay } from "../src/bots/heuristic";
+import { DIFFICULTIES, botAct, botBid, botPlay, estimateTricks, informedDeals, monteCarloBid, nilRisk, sampleDeal, strategicBid, wantsBlindNil } from "../src/bots/bots";
+import { heuristicPlay, type PlayContext } from "../src/bots/heuristic";
 import { contextFromView } from "../src/bots/bots";
 import { simulate } from "../src/bots/simulate";
 
@@ -156,6 +156,57 @@ describe("bots", () => {
       expect(new Set(deal.flat()).size).toBe(52 - 2);
       if (ctx.voids[1][HEARTS]) expect(deal[1].some((c) => c >= 26 && c < 39)).toBe(false);
     }
+  });
+
+  it("Hard bids by simulation, inside what its team has left", () => {
+    for (let seed = 1; seed < 12; seed++) {
+      let g = createGame({}, seed);
+      // Seat 0 bids first; give the partner (seat 2) a big bid by bidding round to it.
+      g = placeBid(g, 0, 10);
+      g = placeBid(g, 1, 2);
+      const b = monteCarloBid(viewFor(g, 2), makeRng(seed), 12);
+      expect(Number.isInteger(b)).toBe(true);
+      expect(b).toBeGreaterThanOrEqual(0);
+      expect(b).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it("reads the bids when it imagines the hidden hands", () => {
+    // Seat 1 bid nil: the deals Hard imagines should give seat 1 fewer top spades than blind sampling does.
+    let g = createGame({}, 21);
+    g = placeBid(g, 0, 3);
+    g = placeBid(g, 1, 0);
+    g = placeBid(g, 2, 3);
+    g = placeBid(g, 3, 4);
+    const view = viewFor(g, 0);
+    const voids = [0, 1, 2, 3].map(() => [false, false, false, false]);
+    const topSpades = (hands: Card[][][]) => hands.reduce((n, h) => n + h[1].filter((c) => c >= S(12)).length, 0) / hands.length;
+    const rng = makeRng(4);
+    const informed = informedDeals(view, rng, voids, new Set(), 300);
+    const blind = Array.from({ length: 300 }, () => sampleDeal(view, rng, voids, new Set()));
+    expect(informed).toHaveLength(300);
+    expect(topSpades(informed)).toBeLessThan(topSpades(blind) * 0.6);
+  });
+
+  it("stops chasing a set the opponents will make anyway once its own bid is in", () => {
+    const ctx = (oppWon: number): PlayContext => {
+      const hand = [D(14), D(2), C(3), C(4), H(5)];
+      return {
+        seat: 0,
+        hand,
+        legal: [D(14), D(2)],
+        trick: [{ seat: 3, card: D(9) }],
+        played: Array.from({ length: 52 }, (_, c) => c === D(9)),
+        bids: [2, 4, 2, 4],
+        won: [2, oppWon, 2, 0],
+        tricksLeft: 9,
+        voids: [0, 1, 2, 3].map(() => [false, false, false, false])
+      };
+    };
+    // Opponents need 8 of the last 9: worth trying to set them, so win with the ace.
+    expect(heuristicPlay(ctx(0))).toBe(D(14));
+    // Opponents need 4 of 9: they will make it, so a win only adds a bag. Duck.
+    expect(heuristicPlay(ctx(4))).toBe(D(2));
   });
 
   it("Normal beats Easy as a team", () => {

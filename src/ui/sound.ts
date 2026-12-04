@@ -88,6 +88,17 @@ export const sfx = {
   },
   turn: () => tone(660, 0.14, 0.07, 0, "sine"),
   select: () => tone(520, 0.06, 0.05, 0, "triangle"),
+  tick: () => noiseBurst(0.03, 3600, 0.18),
+  /** A team just reached its bid. */
+  made: () => {
+    tone(880, 0.22, 0.08, 0, "triangle");
+    tone(1318, 0.4, 0.07, 0.07, "triangle");
+  },
+  /** A team can no longer make its bid. */
+  set: () => {
+    tone(330, 0.25, 0.09, 0, "triangle");
+    tone(247, 0.45, 0.09, 0.1, "triangle");
+  },
   error: () => tone(180, 0.18, 0.08, 0, "square"),
   nilMade: () => [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.5, 0.09, i * 0.09, "triangle")),
   win: () => [392, 523, 659, 784].forEach((f, i) => tone(f, 0.7, 0.1, i * 0.14, "triangle")),
