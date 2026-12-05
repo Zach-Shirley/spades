@@ -1171,7 +1171,7 @@ button:disabled {
 
 @media (max-width: 640px) {
   :root {
-    --card-w: clamp(50px, 19vw, 84px);
+    --card-w: clamp(48px, 16.5vw, 84px);
     --opp-w: 22px;
     --trick-w: clamp(58px, 21vw, 96px);
   }
@@ -1248,7 +1248,7 @@ button:disabled {
     font-size: 11px;
   }
   .card-index {
-    font-size: 58px;
+    font-size: 64px;
   }
   .hand {
     --spacing: calc((100vw - 20px - var(--card-w)) / max(var(--n) - 1, 1));
@@ -1590,9 +1590,13 @@ button:disabled {
   .breakdowns {
     grid-template-columns: 1fr;
   }
-  .team-names,
-  .team-target {
+  .team-names {
     display: none;
+  }
+  .team-target {
+    font-size: 10px;
+    padding: 0 6px 0 0;
+    opacity: 0.9;
   }
   .team-score {
     padding: 2px 10px;
