@@ -19,6 +19,8 @@ export interface TableModel {
   difficulty: Difficulty;
   /** Solo only: change the bots' level mid-game (takes effect from their next move). */
   setDifficulty?(d: Difficulty): void;
+  /** Solo games: the id the finished game was recorded under, for the game-over record lines. */
+  recordId?: string | null;
   nextHandAt: number | null;
   /** Online: the room code, for the header. */
   roomCode?: string;

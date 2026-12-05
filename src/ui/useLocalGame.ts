@@ -5,6 +5,7 @@ import { SEATS, createGame, nextHand, placeBid, playCard, revealHand, type GameS
 import { randomSeed } from "../engine/rng";
 import { viewFor } from "../engine/view";
 import type { TableModel } from "./model";
+import { gameId, recordGame, summarize } from "./stats";
 import { load, save } from "./storage";
 
 export const BOT_NAMES_SOLO = ["You", "Marlow", "Juniper", "Odessa"];
@@ -76,6 +77,11 @@ export function useLocalGame(settings: SoloSettings, resume: boolean, onExit: ()
     };
   }, [state, difficulty, settings.pace, update]);
 
+  // A finished game goes into your record once (the record ignores an id it has already counted).
+  useEffect(() => {
+    if (state.phase === "gameOver") recordGame(summarize(state, difficulty));
+  }, [state, difficulty]);
+
   const view = useMemo(() => viewFor(state, 0), [state]);
 
   return {
@@ -87,6 +93,7 @@ export function useLocalGame(settings: SoloSettings, resume: boolean, onExit: ()
       connected: true
     })),
     difficulty,
+    recordId: state.phase === "gameOver" ? gameId(state) : null,
     setDifficulty: (d: Difficulty) => setGame((g) => ({ ...g, difficulty: d })),
     nextHandAt: null,
     isHost: true,

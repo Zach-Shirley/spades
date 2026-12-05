@@ -6,7 +6,7 @@ The classic four-player partnership card game in the browser: bidding, nil and b
 
 **Status: complete, deployed and playable.** Scripted browser runs and an exploratory AI tester have played it through. Real groups of players have not, and it has not been tried on a physical phone.
 
-**Play it:** https://spades-iota-liard.vercel.app
+**Play it:** https://zach-shirley.github.io/spades/ (also https://spades-iota-liard.vercel.app)
 
 Online rooms use a free server that sleeps when nobody is playing. The first connection can take up to a minute; the game says "Waking server…" while it waits. Bot games start instantly and need no server.
 
@@ -48,6 +48,8 @@ Standard partnership Spades:
 Tap a dimmed card to see why it can't be played. With a mouse, one click plays a card; on a touch screen the first tap selects it. Your hand is sorted so the suits alternate colour, with spades on the right. Short call-outs mark the big moments, each with its own sound: spades breaking, a bid made, a team set, a nil broken. A team that makes a nil gets a chime, and a winning team gets falling suit confetti. The bid panel marks the bid a bot would make with your hand. The team board under the top bar shows both scores, both bag counts and, during play, each team's tricks against its bid. **Last trick**, **Tricks** and **Scores** review the hand and the game.
 
 **First game:** three short tips appear when they help: your first bid, your first card and your first finished hand. Skip them, or bring them back from the menu. The in-game **Menu** has the full rules, the bot level for this game (change it any time; the bots switch from their next move) and a volume slider. **Scores** opens a chart of the running totals for two teams, with the target line, above the hand-by-hand table. Every sound goes through one volume control and a gentle compressor, so stacked sounds never clip; card sounds vary a little each time and come from the side of the table the card was played from.
+
+**Your record:** every finished solo game goes into a record kept on this device. Open it with **Your record** on the home screen. It shows games, wins and win rate at each bot level, your current and best win streak, best final score, best single hand, your team's contracts made, nils, blind nils. The game-over screen shows your record at that bot level and flags a new best score, best hand or win streak. You can reset the record from the same screen.
 
 ### House rules
 

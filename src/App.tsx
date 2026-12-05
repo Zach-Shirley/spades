@@ -6,6 +6,7 @@ import { storedSession, useOnline, type OnlineApi } from "./net/useOnline";
 import { CardDefs, PlayingCard, SuitIcon } from "./ui/Card";
 import type { TableModel } from "./ui/model";
 import { Dialog } from "./ui/panels";
+import { RecordDialog, useRecord } from "./ui/stats";
 import { load, save } from "./ui/storage";
 import { Table } from "./ui/Table";
 import { resetTips } from "./ui/coach";
@@ -79,6 +80,8 @@ export default function App() {
 function Home(props: { settings: SoloSettings; setSettings: (s: SoloSettings) => void; onSolo: (resume: boolean) => void; onOnline: () => void; onRules: () => void }) {
   const { settings, setSettings } = props;
   const saved = useMemo(() => savedSoloGame(), []);
+  const record = useRecord();
+  const [showRecord, setShowRecord] = useState(false);
   return (
     <div className="home">
       <div className="home-hero">
@@ -119,6 +122,9 @@ function Home(props: { settings: SoloSettings; setSettings: (s: SoloSettings) =>
           >
             New game
           </button>
+          <button className="link-btn record-link" onClick={() => setShowRecord(true)}>
+            Your record{record.games > 0 ? ` · ${record.wins} win${record.wins === 1 ? "" : "s"} in ${record.games}` : ""}
+          </button>
         </section>
 
         <section className="panel">
@@ -133,6 +139,7 @@ function Home(props: { settings: SoloSettings; setSettings: (s: SoloSettings) =>
           <button className="link-btn" onClick={props.onRules}>How to play</button>
         </section>
       </div>
+      {showRecord && <RecordDialog onClose={() => setShowRecord(false)} />}
       <footer className="home-foot">
         <span>All rights reserved; source is public to read.</span>
         <a href="https://github.com/Zach-Shirley/spades" target="_blank" rel="noreferrer">GitHub</a>
