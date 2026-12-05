@@ -456,7 +456,7 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
       })()}
       {panel === "scores" && <ScoreSheet view={view} seats={seats} onClose={() => setPanel(null)} />}
       {panel === "tricks" && <TrickLog view={view} seats={seats} onClose={() => setPanel(null)} />}
-      {panel === "last" && lastTrick && <LastTrickDialog trick={lastTrick} seats={seats} you={you} onClose={() => setPanel(null)} />}
+      {panel === "last" && lastTrick && <LastTrickDialog trick={lastTrick} seats={seats} you={you} onClose={() => setPanel(null)} onAll={() => setPanel("tricks")} />}
       {showSummary && <HandSummaryDialog model={model} now={now} />}
       {showGameOver && <GameOverDialog model={model} />}
     </div>

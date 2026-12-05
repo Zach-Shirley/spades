@@ -135,7 +135,7 @@ export function TrickLog({ view, seats, onClose }: { view: PlayerView; seats: Se
   );
 }
 
-export function LastTrickDialog({ trick, seats, you, onClose }: { trick: CompletedTrick; seats: SeatDisplay[]; you: Seat; onClose: () => void }) {
+export function LastTrickDialog({ trick, seats, you, onClose, onAll }: { trick: CompletedTrick; seats: SeatDisplay[]; you: Seat; onClose: () => void; onAll?: () => void }) {
   return (
     <Dialog title="Last trick" onClose={onClose}>
       <div className="last-trick-grid">
@@ -149,6 +149,11 @@ export function LastTrickDialog({ trick, seats, you, onClose }: { trick: Complet
       <p className="last-trick-caption">
         {trick.winner === you ? "You" : seats[trick.winner].name} took the trick
       </p>
+      {onAll && (
+        <p className="center">
+          <button className="link-btn" onClick={onAll}>Every trick this hand</button>
+        </p>
+      )}
     </Dialog>
   );
 }
