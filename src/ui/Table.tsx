@@ -336,7 +336,7 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
         </button>
         <div className="topbar-info">
-          <span className="chip">Hand {view.handNumber + 1}</span>
+          <span className="chip">Hand {view.handNumber + 1}<span className="chip-target"> · to {view.rules.targetScore}</span></span>
           <span className={`chip spades-chip ${view.spadesBroken ? "is-broken" : ""}`} title={view.spadesBroken ? "Spades are broken: they may be led" : "Spades can't be led until one is played"}>
             <SuitIcon suit={3} size={13} /> {view.spadesBroken ? "Broken" : "Unbroken"}
           </span>
@@ -545,7 +545,7 @@ function BidPanel({ view, seats, onBid, onReveal }: { view: PlayerView; seats: S
       {bidsLine}
       <div className="bid-grid" role="radiogroup" aria-label="Number of tricks to bid">
         {view.rules.nil && (
-          <button role="radio" aria-checked={choice === 0} className={`bid-btn nil ${choice === 0 ? "is-on" : ""}`} onClick={() => setChoice(0)} title={`Take no tricks: +${NIL_VALUE}, or −${NIL_VALUE} if you take any`}>
+          <button role="radio" aria-checked={choice === 0} className={`bid-btn nil ${choice === 0 ? "is-on" : ""} ${suggestion === 0 ? "is-suggested" : ""}`} onClick={() => setChoice(0)} title={`Take no tricks: +${NIL_VALUE}, or −${NIL_VALUE} if you take any`}>
             Nil
           </button>
         )}

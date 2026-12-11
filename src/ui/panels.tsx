@@ -92,7 +92,7 @@ export function ScoreSheet({ view, seats, onClose }: { view: PlayerView; seats: 
               <td>Total</td>
               {order.map((t) => (
                 <td key={t}>
-                  <strong>{view.scores[t]}</strong> <span className="muted">· {view.bags[t]} bags</span>
+                  <strong>{view.scores[t]}</strong> <span className="muted">· {view.bags[t]} bag{view.bags[t] === 1 ? "" : "s"}</span>
                 </td>
               ))}
             </tr>

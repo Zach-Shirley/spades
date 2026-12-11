@@ -212,6 +212,8 @@ button:disabled {
 
 .table-screen {
   display: grid;
+  /* Never wider than the screen, whatever a row holds. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto 1fr auto;
   height: 100dvh;
   min-height: 480px;
@@ -1590,13 +1592,9 @@ button:disabled {
   .breakdowns {
     grid-template-columns: 1fr;
   }
-  .team-names {
-    display: none;
-  }
+  .team-names,
   .team-target {
-    font-size: 10px;
-    padding: 0 6px 0 0;
-    opacity: 0.9;
+    display: none;
   }
   .team-score {
     padding: 2px 10px;
@@ -2072,4 +2070,14 @@ button:disabled {
   text-align: center;
   font-size: 13px;
   color: var(--muted);
+}
+
+/* Phones: the score board has no room for the target, so the hand chip carries it. */
+.chip-target {
+  display: none;
+}
+@media (max-width: 720px) {
+  .chip-target {
+    display: inline;
+  }
 }
