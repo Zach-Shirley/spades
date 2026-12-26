@@ -464,13 +464,14 @@ export function Table({ model, onMenu }: { model: TableModel; onMenu: () => void
 }
 
 /** Both teams' scores and bags, always visible under the top bar. */
-function TeamBoard({ view, seats, onOpen }: { view: PlayerView; seats: SeatDisplay[]; onOpen: () => void }) {
+export function TeamBoard({ view, seats, onOpen }: { view: PlayerView; seats: SeatDisplay[]; onOpen: () => void }) {
   const mine = teamOf(view.seat);
   return (
     <button className="team-board" onClick={onOpen} aria-label="Open the scoreboard">
       {[mine, 1 - mine].map((t) => {
         const contract = [t, t + 2].reduce((sum, s) => sum + (view.bids[s] ?? 0), 0);
-        const taken = [t, t + 2].reduce((sum, s) => sum + view.won[s], 0);
+        // A nil bidder's tricks are bags; they never count toward the partner's bid.
+        const taken = [t, t + 2].reduce((sum, s) => sum + (view.bids[s] === 0 ? 0 : view.won[s]), 0);
         const bidsIn = view.bids[t] !== null && view.bids[t + 2] !== null;
         return (
           <div key={t} className={`team-score ${t === mine ? "is-us" : "is-them"}`}>

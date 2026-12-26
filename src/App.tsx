@@ -80,6 +80,7 @@ export default function App() {
 function Home(props: { settings: SoloSettings; setSettings: (s: SoloSettings) => void; onSolo: (resume: boolean) => void; onOnline: () => void; onRules: () => void }) {
   const { settings, setSettings } = props;
   const saved = useMemo(() => savedSoloGame(), []);
+  const [confirmNew, setConfirmNew] = useState(false);
   const record = useRecord();
   const [showRecord, setShowRecord] = useState(false);
   return (
@@ -116,11 +117,12 @@ function Home(props: { settings: SoloSettings; setSettings: (s: SoloSettings) =>
           <button
             className={saved ? "secondary-btn wide" : "primary-btn wide"}
             onClick={() => {
+              if (saved && !confirmNew) return setConfirmNew(true);
               clearSoloGame();
               props.onSolo(false);
             }}
           >
-            New game
+            {confirmNew ? "Tap again to drop the saved game" : "New game"}
           </button>
           <button className="link-btn record-link" onClick={() => setShowRecord(true)}>
             Your record{record.games > 0 ? ` · ${record.wins} win${record.wins === 1 ? "" : "s"} in ${record.games}` : ""}
